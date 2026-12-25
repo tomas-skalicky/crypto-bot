@@ -6,7 +6,7 @@ A command-line program which regularly buys Bitcoin for a fixed amount of euros
 on [Kraken](https://www.kraken.com/) and reports to Slack. Written in Java, built
 with Gradle.
 
-Build it with JDK 27 or later:
+Build it with JDK 27:
 
 ```shell script
 ./gradlew build
@@ -104,14 +104,15 @@ see https://github.com/tomas-skalicky/scripts/commit/d09997dae44c0dc776d32e69db5
 
 ## Input parameters
 
-* `baseCurrency` ... Currency to sell, to buy quoted currency
-* `quoteCurrency` ... Currency to buy
+* `baseCurrency` ... Currency to sell, to buy quoted currency. Currently supported:
+  EUR
+* `quoteCurrency` ... Currency to buy. Currently supported: BTC
 * `volumeInBaseCurrencyToInvestPerRun` ... How much of the base currency will be
   intended to be invested into the market currency per run of this bot
 * `volumeMultipliers` ... Volume multipliers based on purchase price. Simple way
   how to buy more when price is lower and vice versa. String containing
-  semicolon (;) separated pairs. Each pair is in a format <upper_bound_price>:<
-  multiplier_of_volume> and pairs are sorted in ascending order by the upper
+  semicolon (;) separated pairs. Each pair is in a format
+  `<upper_bound_price>:<multiplier_of_volume>` and pairs are sorted in ascending order by the upper
   bound price. The multiplier of volume is always mandatory. The upper bound 
   price is mandatory for all pairs except the last one. The last upper bound 
   price must not be provided. It means that the last multiplier is for all 
@@ -121,8 +122,8 @@ see https://github.com/tomas-skalicky/scripts/commit/d09997dae44c0dc776d32e69db5
   associated with least upper bound price being greater the purchase price. 
   There must be always a multiplier for each purchase price. Example: 
   '18000:1.4;20000:1.1;100000:1;:0.7'. If purchase price < 18000, the volume 
-  is multiplied by 1.4. We want to by 40% more than by default. If 18000 <= 
-  purchase price < 20000, the volume is multiplied by 1.1. We want to by 10% 
+  is multiplied by 1.4. We want to buy 40% more than by default. If 18000 <= 
+  purchase price < 20000, the volume is multiplied by 1.1. We want to buy 10% 
   more than by default. If 20000 <= purchase price < 100000, the volume 
   stays unchanged. If 100000 <= purchase price, the volume is reduced by 30%.
   Default value is ':1'.
@@ -138,7 +139,7 @@ see https://github.com/tomas-skalicky/scripts/commit/d09997dae44c0dc776d32e69db5
   Default value is 24. It means the bot can be executed often and the offset
   parameter enforces the frequency of order placing.
 * `slackWebhookUrl` ... Slack Webhook to notify the user about placing of
-  orders, open and closed orders, etc.
+  orders, open and closed orders, etc. Optional. Without it, the bot only logs.
 
 # How the bot works
 
@@ -166,6 +167,8 @@ During each execution the bot performs the following steps in the given order:
    would need to pay market taker fees which are typically higher than market
    maker fees. The order expires in 36 hours.
 
+All dates and times in the reports are in the time zone Europe/Berlin.
+
 # Features
 
 ## Supported trading platforms
@@ -186,10 +189,10 @@ The program is divided into 4 tiers:
     * contains the point where the program starts (the `main` method),
     * parses input arguments,
     * orchestrates the whole program which means all other tiers are
-      instantiated and initialized,
-    * contains the rough skeleton of what the bot should do and
-    * delegates the execution of each skeleton steps to the business logic tier.
+      instantiated and initialized, and
+    * delegates the execution to the business logic tier.
 * business logic ...
+    * contains the rough skeleton of what the bot should do,
     * contains the core of the program, i.e. what the bot should buy, how much
       of it, for which price, under which conditions,
     * places orders on the given trading platform via "connector facades",
@@ -265,7 +268,7 @@ Do **NOT** use `var` in any other context, like in the following ones:
 1. Upgrade to the latest Gradle version available.
    See https://gradle.org/releases/
 1. Upgrade to the latest versions of used libraries.
-   Use `gw dependencyUpdates -Drevision=release` to see potential updates.
+   Use `./gradlew dependencyUpdates -Drevision=release` to see potential updates.
 
 ## TODOs:
 
