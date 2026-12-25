@@ -19,7 +19,7 @@
 dependencies {
     api project(':exchange:shared:connectorfacade:api')
     implementation libs.annotations
-    implementation libs.guava
     testImplementation libs.assertj_core
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
+    testRuntimeOnly libs.junit_jupiter_engine
 }

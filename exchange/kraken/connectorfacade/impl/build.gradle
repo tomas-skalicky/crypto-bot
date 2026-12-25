@@ -22,14 +22,17 @@ plugins {
 
 dependencies {
     api project(':exchange:kraken:connectorfacade:api')
+    api project(':exchange:shared:connectorfacade:api')
+    api project(':exchange:tradingplatform:connectorfacade:api')
     implementation libs.annotations
     implementation libs.commons_collections4
     implementation libs.commons_lang3
     implementation libs.guava
     implementation project(':exchange:kraken:connector:api')
-    implementation project(':exchange:shared:connectorfacade:impl')
     testImplementation libs.assertj_core
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
     testImplementation libs.mockito_core
+    testImplementation project(':exchange:shared:connectorfacade:impl')
     testImplementation(testFixtures(project(':exchange:kraken:connector:api')))
+    testRuntimeOnly libs.junit_jupiter_engine
 }

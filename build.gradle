@@ -1,3 +1,4 @@
+import ca.cutterslade.gradle.analyze.AnalyzeDependenciesTask
 import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
 
 /*
@@ -18,6 +19,17 @@ import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+buildscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        // Used by the plugin 'ca.cutterslade.analyze' to read class files. The version required by the plugin supports only
+        // Java 25 and older.
+        classpath 'org.ow2.asm:asm:9.11.1'
+    }
+}
+
 // Plugins along with versions are configured here, not in buildscript to avoid mixture of classpaths of plugins.
 //
 // The block "plugins { ... }" is located here, not in settings.gradle, in order to avoid a failure
@@ -26,6 +38,9 @@ import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
 //
 // Be noted plugins are not automatically applied.
 plugins {
+    // See https://github.com/gradle-dependency-analyze/gradle-dependency-analyze
+    id 'ca.cutterslade.analyze' version '2.0.0' apply false
+
     // See https://plugins.gradle.org/plugin/com.github.ben-manes.versions
     id 'com.github.ben-manes.versions' version '0.67.0' apply false
 
@@ -41,6 +56,16 @@ version = '0.0.1-SNAPSHOT'
 
 if (gradle.startParameter.taskNames.contains('dependencyUpdates')) {
     apply plugin: 'com.github.ben-manes.versions'
+}
+
+// The plugin doesn't support the configuration cache. Applied only on demand so that the task "build" can use the cache.
+// GitHub Actions runs the task "analyzeDependencies" in a separate step.
+final boolean analyzeDependencies = gradle.startParameter.taskNames.any { final taskName ->
+    taskName.split(':').last() == 'analyzeDependencies'
+}
+if (analyzeDependencies) {
+    // The plugin must be applied to the root project as well.
+    apply plugin: 'ca.cutterslade.analyze'
 }
 
 allprojects {
@@ -82,6 +107,14 @@ subprojects {
     apply plugin: 'jacoco'
     apply plugin: 'java'
     apply plugin: 'java-library'
+
+    if (analyzeDependencies) {
+        apply plugin: 'ca.cutterslade.analyze'
+
+        tasks.withType(AnalyzeDependenciesTask).configureEach {
+            notCompatibleWithConfigurationCache("The task holds a reference to the project.")
+        }
+    }
 
     tasks.withType(JavaCompile).configureEach {
         options.release = versions.java

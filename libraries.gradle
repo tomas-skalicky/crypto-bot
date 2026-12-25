@@ -36,14 +36,14 @@ ext {
 
     // Not called "libraries" due to name collision.
     libs = [
-            // Managed by Spring BOM.
-            activation               : 'jakarta.activation:jakarta.activation-api',
-
             // Not managed by any imported BOMs.
             annotations              : 'org.jetbrains:annotations',
 
             // Not managed by any imported BOMs.
             // See https://github.com/TNG/ArchUnit
+            archunit                 : 'com.tngtech.archunit:archunit',
+
+            // Not managed by any imported BOMs.
             archunit_junit6_api      : 'com.tngtech.archunit:archunit-junit6-api',
 
             // Not managed by any imported BOMs.
@@ -57,9 +57,6 @@ ext {
 
             // Managed by Spring BOM.
             commons_lang3            : 'org.apache.commons:commons-lang3',
-
-            // Managed by Spring BOM.
-            commons_logging          : 'commons-logging:commons-logging',
 
             // Not managed by any imported BOMs.
             // See https://github.com/google/guava
@@ -76,9 +73,8 @@ ext {
             // See https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/2.21.9/jackson-bom-2.21.9.pom
             jackson_databind         : 'com.fasterxml.jackson.core:jackson-databind',
 
-            // Managed by Jackson BOM which version is managed by Spring BOM.
-            // See https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/2.21.9/jackson-bom-2.21.9.pom
-            jackson_jsr310           : 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310',
+            // Managed by Spring BOM.
+            jakarta_ws_rs_api        : 'jakarta.ws.rs:jakarta.ws.rs-api',
 
             // Not managed by any imported BOMs.
             // See https://github.com/cbeust/jcommander

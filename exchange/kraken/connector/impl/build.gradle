@@ -20,10 +20,12 @@ dependencies {
     api project(':exchange:kraken:connector:api')
     implementation libs.annotations
     implementation libs.guava
+    implementation libs.jackson_core
     implementation libs.jackson_databind
-    implementation libs.jackson_jsr310
-    implementation libs.log4j_slf4j2_impl
+    implementation libs.slf4j_api
+    runtimeOnly libs.log4j_slf4j2_impl
     testImplementation libs.assertj_core
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
     testImplementation libs.mockito_core
+    testRuntimeOnly libs.junit_jupiter_engine
 }

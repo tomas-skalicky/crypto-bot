@@ -26,17 +26,26 @@ dependencies {
     implementation libs.guava
     implementation libs.jackson_databind
     implementation libs.jcommander
+    implementation project(':businesslogic:api')
     implementation project(':businesslogic:impl')
+    implementation project(':exchange:kraken:connector:api')
     implementation project(':exchange:kraken:connector:impl')
+    implementation project(':exchange:kraken:connectorfacade:api')
     implementation project(':exchange:kraken:connectorfacade:impl')
     implementation project(':exchange:shared:connector:impl')
+    implementation project(':exchange:shared:connectorfacade:api')
     implementation project(':exchange:shared:connectorfacade:impl')
+    implementation project(':exchange:slack:connector:api')
     implementation project(':exchange:slack:connector:impl')
+    implementation project(':exchange:slack:connectorfacade:api')
     implementation project(':exchange:slack:connectorfacade:impl')
+    implementation project(':exchange:tradingplatform:connectorfacade:api')
+    testImplementation libs.archunit
     testImplementation libs.archunit_junit6_api
     testImplementation libs.assertj_core
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
     testRuntimeOnly libs.archunit_junit6_engine
+    testRuntimeOnly libs.junit_jupiter_engine
 }
 
 application {

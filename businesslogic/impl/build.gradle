@@ -24,11 +24,13 @@ dependencies {
     api project(':businesslogic:api')
     implementation libs.annotations
     implementation libs.guava
-    implementation libs.log4j_slf4j2_impl
+    implementation libs.slf4j_api
     implementation project(':exchange:slack:connectorfacade:api')
     implementation project(':exchange:tradingplatform:connectorfacade:api')
+    runtimeOnly libs.log4j_slf4j2_impl
     testImplementation libs.assertj_core
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
     testImplementation libs.mockito_core
     testImplementation(testFixtures(project(':exchange:tradingplatform:connectorfacade:api')))
+    testRuntimeOnly libs.junit_jupiter_engine
 }

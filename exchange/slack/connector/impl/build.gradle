@@ -21,6 +21,7 @@ dependencies {
     implementation libs.annotations
     implementation libs.jackson_core
     implementation libs.jersey_common
-    implementation libs.log4j_slf4j2_impl
+    implementation libs.slf4j_api
     implementation project(':exchange:shared:connector:impl')
+    runtimeOnly libs.log4j_slf4j2_impl
 }

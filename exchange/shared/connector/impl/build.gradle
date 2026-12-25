@@ -17,16 +17,19 @@
  */
 
 dependencies {
+    api libs.jackson_core
+    api libs.jackson_databind
     api libs.jersey_common
-    implementation libs.activation
     implementation libs.annotations
-    implementation libs.commons_logging
+    implementation libs.jakarta_ws_rs_api
     implementation libs.jersey_client
-    implementation libs.jersey_hk2
-    implementation libs.jersey_media_json_jackson
-    implementation libs.log4j_slf4j2_impl
+    implementation libs.slf4j_api
+    runtimeOnly libs.jersey_hk2
+    runtimeOnly libs.jersey_media_json_jackson
+    runtimeOnly libs.log4j_slf4j2_impl
     testImplementation libs.assertj_core
     testImplementation libs.jackson_databind
-    testImplementation libs.junit_jupiter_engine
+    testImplementation libs.junit_jupiter_api
     testImplementation libs.wiremock
+    testRuntimeOnly libs.junit_jupiter_engine
 }

@@ -25,3 +25,5 @@ jobs:
           # The open-source provider. The default one is commercial.
           cache-provider: basic
       - run: ./gradlew build
+      # Fails if a dependency is declared but not used, or used but not declared.
+      - run: ./gradlew analyzeDependencies --no-configuration-cache
