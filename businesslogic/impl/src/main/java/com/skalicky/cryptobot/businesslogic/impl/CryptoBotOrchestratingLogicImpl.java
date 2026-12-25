@@ -25,6 +25,7 @@ import com.skalicky.cryptobot.businesslogic.impl.constants.CryptoBotBusinessLogi
 import com.skalicky.cryptobot.businesslogic.impl.datetime.LocalDateTimeProvider;
 import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.ClosedOrderBo;
 import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.OpenOrderBo;
+import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.enums.OrderTypeBoEnum;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +40,11 @@ public class CryptoBotOrchestratingLogicImpl implements CryptoBotOrchestratingLo
 
     @NotNull
     private static final Logger logger = LoggerFactory.getLogger(CryptoBotOrchestratingLogicImpl.class);
+    private static final int MIN_CLOSED_ORDERS_PERIOD_IN_HOURS = 72;
+    /**
+     * Covers time shifts, e.g. caused by the daylight saving time.
+     */
+    private static final int CLOSED_ORDERS_PERIOD_RESERVE_IN_HOURS = 24;
 
     @NotNull
     private final CryptoBotLogic cryptoBotLogic;
@@ -60,15 +66,18 @@ public class CryptoBotOrchestratingLogicImpl implements CryptoBotOrchestratingLo
                                      @NotNull final BigDecimal offsetRatioOfLimitPriceToBidPriceInDecimal,
                                      final int minOffsetFromOpenDateTimeOfLastBuyOrderInHours) {
 
-        final LocalDateTime from = localDateTimeProvider.now().minusDays(3);
+        // The period must be longer than the required offset. Otherwise, the last BUY order would not be found and
+        // the bot would buy too early.
+        final LocalDateTime from = localDateTimeProvider.now().minusHours(Math.max(MIN_CLOSED_ORDERS_PERIOD_IN_HOURS,
+                (long) minOffsetFromOpenDateTimeOfLastBuyOrderInHours + CLOSED_ORDERS_PERIOD_RESERVE_IN_HOURS));
         final ImmutableList<ClosedOrderBo> closedOrdersWithTrades = cryptoBotLogic.retrieveClosedOrdersWithTrades(from,
                 tradingPlatformName);
 
         final ImmutableList<OpenOrderBo> openOrders = cryptoBotLogic.retrieveOpenOrders(tradingPlatformName);
 
-        final LocalDateTime orderLatestOpenDateTime = extractOrderLatestOpenDateTime(closedOrdersWithTrades,
+        final LocalDateTime buyOrderLatestOpenDateTime = extractBuyOrderLatestOpenDateTime(closedOrdersWithTrades,
                 openOrders);
-        final boolean minOffsetSatisfied = orderLatestOpenDateTime.plusHours(
+        final boolean minOffsetSatisfied = buyOrderLatestOpenDateTime.plusHours(
                 minOffsetFromOpenDateTimeOfLastBuyOrderInHours).compareTo(localDateTimeProvider.now()) <= 0;
         if (minOffsetSatisfied) {
             // The offset is applied to the reporting as well to reduce disturbance.
@@ -82,17 +91,19 @@ public class CryptoBotOrchestratingLogicImpl implements CryptoBotOrchestratingLo
             logger.info(
                     "A minimal required offset [{} hours] from open date-time of the last BUY order [{}] is not satisfied.",
                     minOffsetFromOpenDateTimeOfLastBuyOrderInHours,
-                    orderLatestOpenDateTime.format(CryptoBotBusinessLogicConstants.NOTIFICATION_DATE_TIME_FORMATTER));
+                    buyOrderLatestOpenDateTime.format(CryptoBotBusinessLogicConstants.NOTIFICATION_DATE_TIME_FORMATTER));
         }
     }
 
     @NotNull
-    private LocalDateTime extractOrderLatestOpenDateTime(final ImmutableList<ClosedOrderBo> closedOrdersWithTrades,
-                                                         final ImmutableList<OpenOrderBo> openOrders) {
+    private LocalDateTime extractBuyOrderLatestOpenDateTime(final ImmutableList<ClosedOrderBo> closedOrdersWithTrades,
+                                                            final ImmutableList<OpenOrderBo> openOrders) {
         final Optional<LocalDateTime> closedOrderLatestOpenDateTime = closedOrdersWithTrades.stream() //
+                .filter(order -> order.getOrderType() == OrderTypeBoEnum.BUY) //
                 .map(ClosedOrderBo::getOpenDateTime) //
                 .max(Comparator.naturalOrder());
         final Optional<LocalDateTime> openOrderLatestOpenDateTime = openOrders.stream() //
+                .filter(order -> order.getOrderType() == OrderTypeBoEnum.BUY) //
                 .map(OpenOrderBo::getOpenDateTime) //
                 .max(Comparator.naturalOrder());
         return Stream.of(closedOrderLatestOpenDateTime,

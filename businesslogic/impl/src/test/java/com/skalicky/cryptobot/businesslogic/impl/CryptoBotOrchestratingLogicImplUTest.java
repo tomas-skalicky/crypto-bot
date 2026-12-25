@@ -26,6 +26,7 @@ import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.Cl
 import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.ClosedOrderBoBuilder;
 import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.OpenOrderBo;
 import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.OpenOrderBoBuilder;
+import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.enums.OrderTypeBoEnum;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -223,5 +224,67 @@ public class CryptoBotOrchestratingLogicImplUTest {
         verify(cryptoBotLogic).placeBuyOrderIfEnoughAvailable(tradingPlatformName, volumeInBaseCurrencyToInvestPerRun,
                 volumeMultiplierOrderedAscByPrice, baseCurrencyLabel, quoteCurrencyLabel,
                 offsetRatioOfLimitPriceToBidPriceInDecimal);
+    }
+
+    @Test
+    public void test_orchestrateExecution_when_minOffsetLongerThan3Days_and_lastBuyOrderOlderThan3Days_then_orderIsFound_and_noOrderPlaced() {
+        // Given
+        final LocalDateTime now = fixableLocalDateTimeProvider.fix();
+        final int oneWeekInHours = 7 * 24;
+
+        final String tradingPlatformName = "bittrex";
+        final LocalDateTime expectedFrom = now.minusHours(oneWeekInHours + 24);
+        given(cryptoBotLogic.retrieveClosedOrdersWithTrades(expectedFrom, tradingPlatformName)).willReturn(
+                ImmutableList.of(ClosedOrderBoBuilder.aClosedOrderBo() //
+                        .withOpenDateTime(now.minusHours(73)).build()));
+        given(cryptoBotLogic.retrieveOpenOrders(tradingPlatformName)).willReturn(ImmutableList.of());
+
+        // When
+        cryptoBotOrchestratingLogicImpl.orchestrateExecution(tradingPlatformName, new BigDecimal("155"),
+                ImmutableList.of(new VolumeMultiplierBo(null, BigDecimal.ONE)), "USDT", "MNR",
+                new BigDecimal("0.025"), oneWeekInHours);
+
+        // Then
+        verify(cryptoBotLogic).retrieveClosedOrdersWithTrades(expectedFrom, tradingPlatformName);
+        verify(cryptoBotLogic).retrieveOpenOrders(tradingPlatformName);
+    }
+
+    @Test
+    public void test_orchestrateExecution_when_onlySellOrdersWithinMinOffset_then_orderPlaced() {
+        // Given
+        final LocalDateTime now = fixableLocalDateTimeProvider.fix();
+        final int minOffsetFromOpenDateTimeOfLastBuyOrderInHours = 36;
+
+        final String tradingPlatformName = "bittrex";
+        final LocalDateTime expectedFrom = now.minusDays(3);
+        final ImmutableList<ClosedOrderBo> closedOrdersWithTrades = ImmutableList.of(
+                ClosedOrderBoBuilder.aClosedOrderBo() //
+                        .withOrderType(OrderTypeBoEnum.SELL) //
+                        .withOpenDateTime(now.minusHours(2)).build());
+        given(cryptoBotLogic.retrieveClosedOrdersWithTrades(expectedFrom, tradingPlatformName)).willReturn(
+                closedOrdersWithTrades);
+        final ImmutableList<OpenOrderBo> openOrders = ImmutableList.of(
+                OpenOrderBoBuilder.aOpenOrderBo() //
+                        .withOrderType(OrderTypeBoEnum.SELL) //
+                        .withOpenDateTime(now.minusHours(1)).build());
+        given(cryptoBotLogic.retrieveOpenOrders(tradingPlatformName)).willReturn(openOrders);
+
+        final BigDecimal volumeInBaseCurrencyToInvestPerRun = new BigDecimal("155");
+        final BigDecimal offsetRatioOfLimitPriceToBidPriceInDecimal = new BigDecimal("0.025");
+        final ImmutableList<VolumeMultiplierBo> volumeMultiplierOrderedAscByPrice = ImmutableList.of(
+                new VolumeMultiplierBo(null, BigDecimal.ONE));
+
+        // When
+        cryptoBotOrchestratingLogicImpl.orchestrateExecution(tradingPlatformName, volumeInBaseCurrencyToInvestPerRun,
+                volumeMultiplierOrderedAscByPrice, "USDT", "MNR", offsetRatioOfLimitPriceToBidPriceInDecimal,
+                minOffsetFromOpenDateTimeOfLastBuyOrderInHours);
+
+        // Then
+        verify(cryptoBotLogic).retrieveClosedOrdersWithTrades(expectedFrom, tradingPlatformName);
+        verify(cryptoBotLogic).retrieveOpenOrders(tradingPlatformName);
+        verify(cryptoBotLogic).reportClosedOrders(closedOrdersWithTrades, expectedFrom, tradingPlatformName);
+        verify(cryptoBotLogic).reportOpenOrders(openOrders, tradingPlatformName);
+        verify(cryptoBotLogic).placeBuyOrderIfEnoughAvailable(tradingPlatformName, volumeInBaseCurrencyToInvestPerRun,
+                volumeMultiplierOrderedAscByPrice, "USDT", "MNR", offsetRatioOfLimitPriceToBidPriceInDecimal);
     }
 }

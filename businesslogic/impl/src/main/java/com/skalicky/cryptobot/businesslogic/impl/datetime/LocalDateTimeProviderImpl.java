@@ -21,12 +21,20 @@ package com.skalicky.cryptobot.businesslogic.impl.datetime;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public class LocalDateTimeProviderImpl implements LocalDateTimeProvider {
+
+    /**
+     * Date-times of orders are in this time zone as well. The time zone of the computer must not be used. Otherwise, the
+     * offset from the last order would be wrong.
+     */
+    @NotNull
+    private static final ZoneId BERLIN_ZONE_ID = ZoneId.of("Europe/Berlin");
 
     @Override
     @NotNull
     public LocalDateTime now() {
-        return LocalDateTime.now();
+        return LocalDateTime.now(BERLIN_ZONE_ID);
     }
 }

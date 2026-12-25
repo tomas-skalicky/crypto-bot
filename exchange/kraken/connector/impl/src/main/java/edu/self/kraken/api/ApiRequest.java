@@ -27,7 +27,9 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -115,13 +117,13 @@ class ApiRequest {
 
                 connection.setDoOutput(true);
 
-                try (OutputStreamWriter out = new OutputStreamWriter(connection.getOutputStream())) {
+                try (OutputStreamWriter out = new OutputStreamWriter(connection.getOutputStream(), StandardCharsets.UTF_8)) {
                     out.write(postData.toString());
                 }
             }
 
             // execute request and read response
-            try (BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
 
                 StringBuilder response = new StringBuilder();
                 String line;
@@ -154,7 +156,7 @@ class ApiRequest {
         }
 
         isPublic = method.isPublic;
-        url = new URL((isPublic ? PUBLIC_URL : PRIVATE_URL) + method.name);
+        url = URI.create((isPublic ? PUBLIC_URL : PRIVATE_URL) + method.name).toURL();
         return url.getPath();
     }
 

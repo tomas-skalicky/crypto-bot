@@ -23,7 +23,7 @@ plugins {
 dependencies {
     api project(':exchange:shared:connectorfacade:api')
     implementation libs.annotations
-    implementation libs.guava
+    api libs.guava
     testFixturesApi libs.annotations
     testFixturesApi libs.guava
     testImplementation libs.assertj_core

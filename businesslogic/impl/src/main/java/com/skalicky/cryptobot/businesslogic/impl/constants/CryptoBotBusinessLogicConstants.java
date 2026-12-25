@@ -21,11 +21,13 @@ package com.skalicky.cryptobot.businesslogic.impl.constants;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public final class CryptoBotBusinessLogicConstants {
 
     @NotNull
-    public static final DateTimeFormatter NOTIFICATION_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM. HH:mm");
+    public static final DateTimeFormatter NOTIFICATION_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM. HH:mm",
+            Locale.ROOT);
 
     private CryptoBotBusinessLogicConstants() {
     }

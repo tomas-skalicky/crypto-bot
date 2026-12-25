@@ -25,6 +25,7 @@ import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenClosedOrde
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenClosedOrderResultDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOpenOrderDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOpenOrderResultDto;
+import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOrderDescriptionDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenResponseDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.logic.KrakenPrivateApiConnector;
 import com.skalicky.cryptobot.exchange.kraken.connectorfacade.api.logic.KrakenPrivateApiFacade;
@@ -38,6 +39,7 @@ import com.skalicky.cryptobot.exchange.tradingplatform.connectorfacade.api.bo.en
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -96,6 +98,7 @@ public class KrakenPrivateApiFacadeImpl implements KrakenPrivateApiFacade {
         }
 
         return ImmutableList.copyOf(response.getResult().getOpen().entrySet().stream() //
+                .filter(entry -> !isOrderOfUnsupportedMarket(entry.getValue().getDescr())) //
                 .map(krakenMapEntryToOpenOrderBoConverter::convert) //
                 .collect(Collectors.toList()));
     }
@@ -116,6 +119,7 @@ public class KrakenPrivateApiFacadeImpl implements KrakenPrivateApiFacade {
         }
 
         return ImmutableList.copyOf(response.getResult().getClosed().entrySet().stream() //
+                .filter(entry -> !isOrderOfUnsupportedMarket(entry.getValue().getDescr())) //
                 .map(krakenMapEntryToClosedOrderBoConverter::convert) //
                 .collect(Collectors.toList()));
     }
@@ -172,5 +176,21 @@ public class KrakenPrivateApiFacadeImpl implements KrakenPrivateApiFacade {
         if (CollectionUtils.isNotEmpty(response.getError())) {
             throw new IllegalStateException(response.getError().toString());
         }
+    }
+
+    /**
+     * Orders of other markets than Bitcoin-Euro are none of the bot's business.
+     * <p>
+     * Market names which contain both currencies are always considered as supported, even though the conversion of an
+     * unknown name fails. It is safer to fail than to skip the order: the bot would not know about its last purchase
+     * and would buy again.
+     */
+    private static boolean isOrderOfUnsupportedMarket(@Nullable final KrakenOrderDescriptionDto orderDescription) {
+        if (orderDescription == null || orderDescription.getPair() == null) {
+            return false;
+        }
+        final String krakenMarketName = orderDescription.getPair();
+        final boolean containsBitcoin = krakenMarketName.contains("XBT") || krakenMarketName.contains("BTC");
+        return !(containsBitcoin && krakenMarketName.contains("EUR"));
     }
 }

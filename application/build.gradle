@@ -33,10 +33,13 @@ dependencies {
     implementation project(':exchange:shared:connectorfacade:impl')
     implementation project(':exchange:slack:connector:impl')
     implementation project(':exchange:slack:connectorfacade:impl')
-    testImplementation libs.archunit_junit5_api
-    testRuntimeOnly libs.archunit_junit5_engine
+    testImplementation libs.archunit_junit6_api
+    testImplementation libs.assertj_core
+    testImplementation libs.junit_jupiter_engine
+    testRuntimeOnly libs.archunit_junit6_engine
 }
 
 application {
+    applicationName = 'crypto-bot'
     mainClass.set('com.skalicky.cryptobot.application.CryptoBotApplication')
 }

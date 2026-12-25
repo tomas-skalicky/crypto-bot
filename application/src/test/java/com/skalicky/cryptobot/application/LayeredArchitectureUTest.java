@@ -47,6 +47,7 @@ public class LayeredArchitectureUTest {
     @ArchTest
     @NotNull
     static final ArchRule test_layers_when_accessesRespectLayers_then_ok = layeredArchitecture()
+            .consideringAllDependencies()
 
             .layer(APPLICATION_LAYER_NAME).definedBy(BASE_PACKAGE + ".application..")
             .layer(BUSINESS_LOGIC_API_LAYER_NAME).definedBy(BASE_PACKAGE + ".businesslogic.api..")

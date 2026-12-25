@@ -22,7 +22,7 @@ dependencies {
     implementation libs.guava
     implementation libs.jackson_databind
     implementation libs.jackson_jsr310
-    implementation libs.log4j_slf4j_impl
+    implementation libs.log4j_slf4j2_impl
     testImplementation libs.assertj_core
     testImplementation libs.junit_jupiter_engine
     testImplementation libs.mockito_core

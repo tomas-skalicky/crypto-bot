@@ -22,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 public class FixableLocalDateTimeProviderImpl implements FixableLocalDateTimeProvider {
 
@@ -31,13 +32,13 @@ public class FixableLocalDateTimeProviderImpl implements FixableLocalDateTimePro
     @Override
     @NotNull
     public LocalDateTime now() {
-        return fixedDateTime == null ? LocalDateTime.now() : fixedDateTime;
+        return fixedDateTime == null ? LocalDateTime.now(ZoneOffset.UTC) : fixedDateTime;
     }
 
     @Override
     @NotNull
     public LocalDateTime fix() {
-        fixedDateTime = LocalDateTime.now();
+        fixedDateTime = LocalDateTime.now(ZoneOffset.UTC);
         return fixedDateTime;
     }
 

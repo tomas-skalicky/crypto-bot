@@ -1,7 +1,16 @@
-| Branch Name | Build Status | Notes |
-| ----------- | ------------ | ----- |
-| master | [![Build Status](https://travis-ci.com/tomas-skalicky/crypto-bot.svg?branch=master)](https://travis-ci.com/tomas-skalicky/crypto-bot) | |
-| fb-tom-introduction-of-jpms | [![Build Status](https://travis-ci.com/tomas-skalicky/crypto-bot.svg?branch=fb-tom-introduction-of-jpms)](https://travis-ci.com/tomas-skalicky/crypto-bot) | Experimental branch to introduce JPMS to the project |
+# crypto-bot
+
+[![Build](https://github.com/tomas-skalicky/crypto-bot/actions/workflows/build.yml/badge.svg)](https://github.com/tomas-skalicky/crypto-bot/actions/workflows/build.yml)
+
+A command-line program which regularly buys Bitcoin for a fixed amount of euros
+on [Kraken](https://www.kraken.com/) and reports to Slack. Written in Java, built
+with Gradle.
+
+Build it with JDK 27 or later:
+
+```shell script
+./gradlew build
+```
 
 # When to use this bot
 
@@ -13,45 +22,78 @@ longer period. For this purpose you can use this bot.
 
 # How is the bot triggered
 
-The bot is periodically executed. For the execution we can use crontab or
-anacron(tab).
+The bot is periodically executed, e.g. by crontab or anacron(tab). Each execution
+places at most one order. How often the bot really buys is determined by the
+input parameter `minOffsetFromOpenDateTimeOfLastBuyOrderInHours`, not by the
+schedule.
 
-Disclaimer: The crontab and anacron(tab) configurations were tested on a single
-machine using Linux Mint 20.1.
+## Installation
+
+```shell script
+./gradlew :application:installDist
+```
+
+creates the start script `application/build/install/crypto-bot/bin/crypto-bot`.
+`./gradlew clean` removes it. The bot needs JDK 27 or later as well.
+
+Save the input parameters to a file, one name or value per line:
+
+```
+--baseCurrency
+EUR
+--quoteCurrency
+BTC
+--volumeInBaseCurrencyToInvestPerRun
+50
+--tradingPlatformName
+kraken
+--tradingPlatformApiKey
+<your_trading_platform_api_key>
+--tradingPlatformApiSecret
+<your_trading_platform_api_secret>
+--offsetRatioOfLimitPriceToBidPriceInDecimal
+0.01
+--minOffsetFromOpenDateTimeOfLastBuyOrderInHours
+48
+--slackWebhookUrl
+<your_slack_webhook_url_to_be_notified>
+```
+
+The file contains the API secret, so make it readable only by you
+(`chmod 600 <arguments_file>`) and keep it out of git. Use an API key which is not
+allowed to withdraw funds.
+
+Never publish a Build Scan of a build which gets the API key and secret as
+arguments: the scan would very likely contain them.
 
 ## Crontab
 
 Use `crontab -e` to configure an execution of the bot in your user specific
-crontab (stored in /var/spool/cron/crontabs/<your username>).
+crontab.
 
 ```shell script
 # minute hour day-of-month month day-of-week command
-* */1 * * * cd <project_home> && git pull && ./gradlew clean build run --args='--baseCurrency EUR --quoteCurrency BTC --volumeInBaseCurrencyToInvestPerRun 50 --tradingPlatformName kraken --tradingPlatformApiKey "<your_trading_platform_api_key>" --tradingPlatformApiSecret "<your_trading_platform_api_secret>" --minOffsetFromOpenDateTimeOfLastBuyOrderInHours 48 --slackWebhookUrl "<your_slack_webhook_url_to_be_notified>"' -Dorg.gradle.java.home=<java_11_or_later_home>
+0 * * * * cd <project_home> && JAVA_HOME=<java_home> flock -n /tmp/crypto-bot.lock application/build/install/crypto-bot/bin/crypto-bot @<arguments_file>
 ```
 
-The configuration above executes the bot on every Wednesday and Saturday at 08:
-15 PM assuming that the machine having this crontab configured is running. If
-the machine is not running on Wednesday at 08:15 PM, the Wednesday execution is
-skipped. The crontab will not execute the bot until Saturday again.
+The configuration above executes the bot every hour if the machine is running.
+`flock` prevents two executions at the same time, which could both place an order.
 
 ## Anacron(tab)
 
-From man page:
-> For  each  job, Anacron checks whether this job has been executed in the last n days, where n is the period specified for that job. If not, Anacron runs the job's shell command, after waiting for the number of minutes speci‐ fied as the delay parameter.
-
-Modify /etc/anacrontab to configure Anacron for the bot.
+Anacron is suitable for machines which are not running all the time. It executes
+the bot at most once a day. Modify /etc/anacrontab to configure Anacron for the
+bot.
 
 ```shell script
 # period-in-days delay-in-minutes job-identifier command
-@daily 5 crypto-bot cd <project_home> && git pull && ./gradlew clean build run --args='--baseCurrency EUR --quoteCurrency BTC --volumeInBaseCurrencyToInvestPerRun 50 --tradingPlatformName kraken --tradingPlatformApiKey "<your_trading_platform_api_key>" --tradingPlatformApiSecret "<your_trading_platform_api_secret>" --minOffsetFromOpenDateTimeOfLastBuyOrderInHours 48 --slackWebhookUrl "<your_slack_webhook_url_to_be_notified>"' -Dorg.gradle.java.home=<java_11_or_later_home> 2>&1 | /usr/bin/logger -i
+@daily 5 crypto-bot cd <project_home> && JAVA_HOME=<java_home> flock -n /tmp/crypto-bot.lock application/build/install/crypto-bot/bin/crypto-bot @<arguments_file> 2>&1 | /usr/bin/logger -i
 ```
 
-The configuration above executes the bot every 3 days. The delay of 5 minutes is
-configured to prevent Anacron from executing the bot immediately at boot time.
-
-The redirect of the stdout and stderr to /usr/bin/logger makes sure the
-application logs will not get lost, but land in the syslog. For more details how
-I configured user specific Anacron,
+The delay of 5 minutes is configured to prevent Anacron from executing the bot
+immediately at boot time. The redirect of the stdout and stderr to
+/usr/bin/logger makes sure the application logs land in the syslog. For more
+details how I configured user specific Anacron,
 see https://github.com/tomas-skalicky/scripts/commit/d09997dae44c0dc776d32e69db511e47a4f3deb2
 
 ## Input parameters
@@ -96,25 +138,27 @@ see https://github.com/tomas-skalicky/scripts/commit/d09997dae44c0dc776d32e69db5
 
 During each execution the bot performs the following steps in the given order:
 
-1. Checks if there is **enough currency available** which should be sold. If
-   there is enough currency which should be sold, continues with the step 2. If
-   there is less currency than required (see input parameters), reports the
-   situation to the user and continues with the step 3.
+1. Retrieves **closed and open orders** of the Bitcoin-Euro market. If the last
+   BUY order is younger than the required offset (see input parameters), the
+   execution ends. Closed orders without any trade, e.g. expired ones, are
+   ignored.
 
-1. Retrieves the current bid price of the configured cryptocurrency pair to be
-   able to create a **limit buy order** with a slightly lower bid price and
-   hence to pay market maker fees. If the bot bought for the current ask price,
-   the user would need to pay market taker fees which are typically higher that
-   market maker fees.
+1. Reports the **closed orders** to the user so that the user has an overview how
+   the last placed orders were executed. The report covers at least the last 72
+   hours. If the required offset is longer than 48 hours, it covers the offset
+   and one more day.
 
-1. Reports **orders open** on the given trading platform to the user. This helps
-   among others to inform the user about details of orders placed in the
-   preceding steps as well as older orders (assuming that the orders were not
-   closed right away).
+1. Reports the **open orders** to the user.
 
-1. Reports **orders closed** in the last 72 hours on the given trading platform
-   to the user so that the user has an overview how the last placed orders were
-   executed.
+1. Retrieves the current bid price of the configured cryptocurrency pair and
+   checks if there is **enough currency available** which should be sold. If there
+   is less currency than required, reports the situation to the user and the
+   execution ends.
+
+1. Places a **limit buy order** with a slightly lower price than the bid price to
+   pay market maker fees. If the bot bought for the current ask price, the user
+   would need to pay market taker fees which are typically higher than market
+   maker fees. The order expires in 36 hours.
 
 # Features
 
@@ -167,10 +211,6 @@ The program is divided into 4 tiers:
 The program is written **without any dependency injection** solution to keep the
 source code understandable for the broader audience.
 
-The code is buildable with and runnable on the currently latest JDK available on
-Travis CI. See
-https://docs.travis-ci.com/user/languages/java/#using-java-10-and-later
-
 ## Coding conventions
 
 ### `var` used only when contributing to code readability
@@ -215,8 +255,7 @@ Do **NOT** use `var` in any other context, like in the following ones:
 
 ## Never-ending TODOs:
 
-1. Upgrade to the latest JDK available on Travis CI.
-   See https://docs.travis-ci.com/user/languages/java/#using-java-10-and-later
+1. Upgrade to the latest JDK available.
 1. Upgrade to the latest Gradle version available.
    See https://gradle.org/releases/
 1. Upgrade to the latest versions of used libraries.

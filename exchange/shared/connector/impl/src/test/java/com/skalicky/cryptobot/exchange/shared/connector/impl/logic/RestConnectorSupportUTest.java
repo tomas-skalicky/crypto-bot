@@ -222,6 +222,35 @@ public class RestConnectorSupportUTest {
                         " normalizedResponseBodyString = { \"nonExistingField\": \"Foo\" }");
     }
 
+    @Test
+    public void test_postJsonAcceptingJson_when_specialCharactersInPayload_then_exactJsonInUtf8Sent() throws Exception {
+        // Given
+        final var testRequest = new TestRequest("50 \u20ac for 0.0012000000 BTC \"\u0159\"\n");
+        final var endpoint = "/context-path/servlet-mapping/endpoint";
+        wireMockServer.stubFor(
+                post(urlEqualTo(endpoint))
+                        .willReturn(aResponse()
+                                .withStatus(200)
+                                .withBody("ok")));
+        final int port = wireMockServer.port();
+        final var uri = new URI("http://localhost:" + port + endpoint);
+        final var responseTypeReference = new TypeReference<String>() {
+        };
+
+        // When
+        final String actualResponse = restConnectorSupport.postJsonAcceptingJson(uri,
+                ImmutableMultivaluedMap.empty(), testRequest, responseTypeReference);
+
+        // Then
+        wireMockServer.verify(1,
+                postRequestedFor(urlEqualTo(endpoint))
+                        .withHeader("Content-Type", equalTo("application/json"))
+                        .withRequestBody(equalTo(
+                                "{\"name\":\"50 \u20ac for 0.0012000000 BTC \\\"\u0159\\\"\\n\"}")));
+
+        then(actualResponse).isEqualTo("ok");
+    }
+
     private static final class TestRequest {
         @NotNull
         private final String name;

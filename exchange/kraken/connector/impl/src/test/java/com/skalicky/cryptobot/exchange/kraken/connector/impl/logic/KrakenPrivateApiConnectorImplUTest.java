@@ -18,6 +18,7 @@
 
 package com.skalicky.cryptobot.exchange.kraken.connector.impl.logic;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.ImmutableList;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenAddOrderResultDescriptionDto;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.Map;
 
+import static org.assertj.core.api.BDDAssertions.catchThrowable;
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
@@ -503,5 +505,102 @@ public class KrakenPrivateApiConnectorImplUTest {
                 .isNotNull() //
                 .containsOnlyKeys("AAAAAA-YY7YY-4ZZZZZ", "BBBBBB-YY7YY-4ZZZZZ");
         then(connectorResponse.getResult().getCount()).isEqualTo(2);
+    }
+
+    @Test
+    public void test_addOrder_when_numbersInScientificNotation_then_exactPlainParametersSent() throws Exception {
+
+        // Given
+        given(krakenApi.queryPrivate(eq(KrakenApi.Method.ADD_ORDER), anyMap())).willReturn("{\"error\": []}");
+
+        // When
+        krakenPrivateApiConnectorImpl.addOrder("XBTEUR", "buy", "limit", new BigDecimal("1E+4"),
+                new BigDecimal("1E-10"), ImmutableList.of("fciq", "post"), 129600);
+
+        // Then
+        verify(krakenApi).queryPrivate(KrakenApi.Method.ADD_ORDER, Map.of(
+                "pair", "XBTEUR",
+                "type", "buy",
+                "ordertype", "limit",
+                "price", "10000",
+                "volume", "0.0000000001",
+                "oflags", "fciq,post",
+                "expiretm", "+129600"));
+    }
+
+    @Test
+    public void test_openOrders_when_numbersAreNotQuoted_then_precisionAndScalePreserved() throws Exception {
+
+        // Given
+        // @formatter:off
+        final var krakenApiResponse = "{" +
+                "    \"error\": []," +
+                "    \"result\": {" +
+                "        \"open\": {" +
+                "            \"AAAABB-YY7YY-4ZZZZZ\": {" +
+                "                \"opentm\": 1583703494.506712345," +
+                "                \"vol\": 0.12345678901234567890," +
+                "                \"price\": 7230.40" +
+                "            }" +
+                "        }" +
+                "    }" +
+                "}";
+        // @formatter:on
+        given(krakenApi.queryPrivate(eq(KrakenApi.Method.OPEN_ORDERS), anyMap())).willReturn(krakenApiResponse);
+
+        // When
+        final KrakenResponseDto<KrakenOpenOrderResultDto> connectorResponse =
+                krakenPrivateApiConnectorImpl.openOrders(false);
+
+        // Then
+        verify(krakenApi).queryPrivate(eq(KrakenApi.Method.OPEN_ORDERS), anyMap());
+
+        // Asserts to avoid warnings caused by presence of @Nullable.
+        then(connectorResponse.getResult()).isNotNull();
+        // Asserts to avoid warnings caused by presence of @Nullable.
+        then(connectorResponse.getResult().getOpen()).isNotNull();
+        final KrakenOpenOrderDto openOrder = connectorResponse.getResult().getOpen().get("AAAABB-YY7YY-4ZZZZZ");
+        then(openOrder.getOpentm()).isEqualTo(new BigDecimal("1583703494.506712345"));
+        then(openOrder.getVol()).isEqualTo(new BigDecimal("0.12345678901234567890"));
+        then(openOrder.getPrice()).isEqualTo(new BigDecimal("7230.40"));
+    }
+
+    @Test
+    public void test_balance_when_unknownFieldInResponse_then_exception() throws Exception {
+
+        // Given
+        given(krakenApi.queryPrivate(KrakenApi.Method.BALANCE)).willReturn("{\"error\": [], \"unknown\": 1}");
+
+        // When
+        final Throwable caughtThrowable = catchThrowable(krakenPrivateApiConnectorImpl::balance);
+
+        // Then
+        verify(krakenApi).queryPrivate(KrakenApi.Method.BALANCE);
+
+        then(caughtThrowable)
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Unrecognized field \"unknown\"");
+    }
+
+    @Test
+    public void test_openOrders_when_openIsEmptyArray_and_objectMapperConfiguredLikeInApplication_then_openIsNull() throws Exception {
+
+        // Given
+        final var objectMapper = new ObjectMapper();
+        objectMapper.enable(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT);
+        final var connector = new KrakenPrivateApiConnectorImpl(krakenApi, objectMapper);
+        given(krakenApi.queryPrivate(eq(KrakenApi.Method.OPEN_ORDERS), anyMap()))
+                .willReturn("{\"error\": [], \"result\": {\"open\": []}}");
+
+        // When
+        final KrakenResponseDto<KrakenOpenOrderResultDto> connectorResponse = connector.openOrders(false);
+
+        // Then
+        verify(krakenApi).queryPrivate(eq(KrakenApi.Method.OPEN_ORDERS), anyMap());
+
+        then(connectorResponse.getError()).isEmpty();
+        // Asserts to avoid warnings caused by presence of @Nullable.
+        then(connectorResponse.getResult()).isNotNull();
+        then(connectorResponse.getResult().getOpen()).isNull();
     }
 }

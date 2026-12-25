@@ -1,4 +1,4 @@
-import java.nio.file.Paths
+import de.thetaphi.forbiddenapis.gradle.CheckForbiddenApis
 
 /*
  * A program to automatically trade cryptocurrencies.
@@ -27,16 +27,13 @@ import java.nio.file.Paths
 // Be noted plugins are not automatically applied.
 plugins {
     // See https://plugins.gradle.org/plugin/com.github.ben-manes.versions
-    id 'com.github.ben-manes.versions' version '0.39.0' apply false
+    id 'com.github.ben-manes.versions' version '0.67.0' apply false
 
     // See https://github.com/policeman-tools/forbidden-apis
-    id 'de.thetaphi.forbiddenapis' version '3.1' apply false
+    id 'de.thetaphi.forbiddenapis' version '3.11' apply false
 
     // See https://plugins.gradle.org/plugin/io.spring.dependency-management
-    id 'io.spring.dependency-management' version '1.0.11.RELEASE' apply false
-
-    // See https://plugins.gradle.org/plugin/org.springframework.boot
-    id 'org.springframework.boot' version '2.5.1' apply false
+    id 'io.spring.dependency-management' version '1.1.7' apply false
 }
 
 group = 'com.skalicky'
@@ -86,32 +83,32 @@ subprojects {
     apply plugin: 'java'
     apply plugin: 'java-library'
 
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    tasks.withType(JavaCompile).configureEach {
+        options.release = versions.java
+    }
 
     repositories {
         mavenCentral()
     }
 
-    forbiddenApis {
-        signaturesFiles = files("$rootDir/configuration/forbidden_apis/signatures.txt")
-        ignoreFailures = false
+    dependencies {
+        // Gradle 9 doesn't provide the launcher any more.
+        testRuntimeOnly libs.junit_platform_launcher
+    }
+
+    // Configured on the tasks. If configured on the extension "forbiddenApis", the bundled signatures get lost as soon as
+    // the configuration cache is used.
+    tasks.withType(CheckForbiddenApis).configureEach {
+        // See https://github.com/policeman-tools/forbidden-apis/wiki/BundledSignatures
+        bundledSignatures = ['jdk-unsafe', 'jdk-deprecated', 'jdk-non-portable', 'jdk-reflection'] as Set
     }
 
     forbiddenApisTest {
-        // A Configuration like "testCompileClasspath" is instantiated and configured during the configuration phase,
-        // hence the code requiring a Configuration being configured needs to run at the very end of the configuration
-        // phase. To put a code there, use "afterEvaluate".
-        project.afterEvaluate {
-            //  The forbidden APIs must be on the classpath of the gradle sub-project, hence the set of forbidden APIs
-            //  need to be split by libraries and applied only when a particular library is on the classpath.
-            if (isLibraryOnClasspath(configurations.testCompileClasspath, groupNames.org_mockito, artifactNames.mockito_core)) {
-                signaturesFiles += files("$rootDir/configuration/forbidden_apis/mockito_signatures.txt")
-            }
-            if (isLibraryOnClasspath(configurations.testCompileClasspath, groupNames.org_assertj, artifactNames.assertj_core)) {
-                signaturesFiles += files("$rootDir/configuration/forbidden_apis/assertj_signatures.txt")
-            }
-        }
+        signaturesFiles = files(
+                "$rootDir/configuration/forbidden_apis/assertj_signatures.txt",
+                "$rootDir/configuration/forbidden_apis/mockito_signatures.txt")
+        // Not every subproject has AssertJ and Mockito on its test classpath.
+        ignoreSignaturesOfMissingClasses = true
     }
 
     test {
@@ -122,8 +119,8 @@ subprojects {
     jacocoTestReport {
         dependsOn test
         reports {
-            html.enabled true
-            csv.enabled true
+            html.required = true
+            csv.required = true
         }
     }
 
@@ -132,60 +129,16 @@ subprojects {
     }
 
     jar {
-        archiveBaseName.set(determineArchiveBaseName(project))
+        archiveBaseName.set(this.determineArchiveBaseName(project))
     }
 }
 
 tasks.named('wrapper') {
-    gradleVersion versions.gradle
+    gradleVersion = versions.gradle
     distributionType = Wrapper.DistributionType.ALL
+    distributionSha256Sum = versions.gradle_all_sha256
 }
 
 final String determineArchiveBaseName(final Project project) {
     return "${rootProject.name}${project.path}".replaceAll(':', '-')
-}
-
-final static boolean isLibraryOnClasspath(final Configuration classpath, final String groupName, final String artifactName) {
-    return !classpath
-            .filter { final File file -> isSubPath(file.toPath(), Paths.get(groupName, artifactName)) }
-            .isEmpty()
-}
-
-final static boolean isSubPath(final java.nio.file.Path path1, final java.nio.file.Path path2) {
-    final int path1NameCount = path1.getNameCount()
-    final int path2NameCount = path2.getNameCount()
-    if (path1NameCount == 0 || path2NameCount == 0) {
-        return true
-    } else {
-        final java.nio.file.Path longerPath
-        final int longerPathNameCount
-        final java.nio.file.Path shorterPath
-        final int shorterPathNameCount
-        if (path1NameCount >= path2NameCount) {
-            longerPath = path1
-            longerPathNameCount = path1NameCount
-            shorterPath = path2
-            shorterPathNameCount = path2NameCount
-        } else {
-            longerPath = path2
-            longerPathNameCount = path2NameCount
-            shorterPath = path1
-            shorterPathNameCount = path1NameCount
-        }
-
-        int shorterPathCurrentNameIndex = 0
-
-        for (int longerPathNameIndex = 0; longerPathNameIndex < longerPathNameCount; ++longerPathNameIndex) {
-
-            if (longerPath.getName(longerPathNameIndex) == shorterPath.getName(shorterPathCurrentNameIndex)) {
-                ++shorterPathCurrentNameIndex
-                if (shorterPathCurrentNameIndex == shorterPathNameCount) {
-                    return true
-                }
-            } else {
-                shorterPathCurrentNameIndex = 0
-            }
-        }
-        return false
-    }
 }

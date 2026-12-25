@@ -4,37 +4,34 @@ apply from: "${rootDir}/libraries.gradle"
 
 dependencyManagement {
     imports {
-        // See the Spring BOM of version 2.4.4 on
-        // https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/2.4.4/spring-boot-dependencies-2.4.4.pom
+        // See the Spring BOM of version 4.2.1 on
+        // https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/4.2.1/spring-boot-dependencies-4.2.1.pom
         mavenBom "org.springframework.boot:spring-boot-dependencies:${versions.spring_boot}"
     }
 
     dependencies {
         // Not managed by any imported BOMs.
-        dependency "javax.activation:activation:${versions.activation}"
-
-        // Not managed by any imported BOMs.
         dependency "org.jetbrains:annotations:${versions.annotations}"
 
         // Not managed by any imported BOMs.
-        dependency "com.tngtech.archunit:archunit-junit5-api:${versions.archunit_junit5}"
+        dependency "com.tngtech.archunit:archunit-junit6-api:${versions.archunit}"
 
         // Not managed by any imported BOMs.
-        dependency "com.tngtech.archunit:archunit-junit5-engine:${versions.archunit_junit5}"
+        dependency "com.tngtech.archunit:archunit-junit6-engine:${versions.archunit}"
 
         // Not managed by any imported BOMs.
         dependency "org.apache.commons:commons-collections4:${versions.commons_collections4}"
 
         // Not managed by any imported BOMs.
-        dependency "commons-logging:commons-logging:${versions.commons_logging}"
+        dependency "com.google.errorprone:error_prone_annotations:${versions.error_prone}"
 
         // Not managed by any imported BOMs.
         dependency "com.google.guava:guava:${versions.guava}"
 
         // Not managed by any imported BOMs.
-        dependency "com.beust:jcommander:${versions.jcommander}"
+        dependency "org.jcommander:jcommander:${versions.jcommander}"
 
         // Not managed by any imported BOMs.
-        dependency "com.github.tomakehurst:wiremock:${versions.wiremock}"
+        dependency "org.wiremock:wiremock-standalone:${versions.wiremock}"
     }
 }

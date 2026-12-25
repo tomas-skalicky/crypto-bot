@@ -24,35 +24,30 @@ import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
 
+/**
+ * Required parameters must not be initialized. JCommander 1.84 and later considers a parameter with an initial value
+ * as provided, i.e. it wouldn't complain about a missing one. JCommander guarantees they are not null after parsing.
+ */
 public class CryptoBotArguments {
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--baseCurrency"},
             description = "Currency to buy for",
             required = true)
-    private String baseCurrency = "";
+    private String baseCurrency;
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--quoteCurrency"},
             description = "Currency to buy",
             required = true)
-    private String quoteCurrency = "";
+    private String quoteCurrency;
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--volumeInBaseCurrencyToInvestPerRun"},
             description = "How much of the base currency will be intended to be invested into the market currency per" +
                     " run of this bot",
             required = true)
-    private BigDecimal volumeInBaseCurrencyToInvestPerRun = BigDecimal.ZERO;
+    private BigDecimal volumeInBaseCurrencyToInvestPerRun;
 
     /**
      * Initialized to avoid nullability.
@@ -75,42 +70,30 @@ public class CryptoBotArguments {
                     " Default value is ':1'.")
     private String volumeMultipliers = ":1";
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--tradingPlatformName"},
             description = "Name of trading platform. Currently supported: kraken",
             required = true)
-    private String tradingPlatformName = "";
+    private String tradingPlatformName;
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--tradingPlatformApiKey"},
             description = "Key for private part of trading platform API",
             required = true)
-    private String tradingPlatformKey = "";
+    private String tradingPlatformKey;
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--tradingPlatformApiSecret"},
             description = "Secret for private part of trading platform API",
             required = true)
-    private String tradingPlatformSecret = "";
+    private String tradingPlatformSecret;
 
-    /**
-     * Initialized to avoid nullability.
-     */
     @NotNull
     @Parameter(names = {"--offsetRatioOfLimitPriceToBidPriceInDecimal"},
             description = "Offset ratio of limit price to the bid price. In Decimal. Sample value: 0.01 (= limit" +
                     " price 1% below the bid price)",
             required = true)
-    private BigDecimal offsetRatioOfLimitPriceToBidPriceInDecimal = BigDecimal.ZERO;
+    private BigDecimal offsetRatioOfLimitPriceToBidPriceInDecimal;
 
     /**
      * Initialized to avoid nullability.

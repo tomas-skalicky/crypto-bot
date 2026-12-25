@@ -17,13 +17,26 @@
  */
 
 plugins {
-    id "com.gradle.enterprise" version "3.2.1"
+    id "com.gradle.develocity" version "4.6.2"
 }
 
-gradleEnterprise {
+develocity {
     buildScan {
-        termsOfServiceUrl = 'https://gradle.com/terms-of-service'
-        termsOfServiceAgree = 'yes'
+        // Publish only when -PpublishScan is given. Don't use --scan: it isn't needed and the documentation doesn't
+        // say whether it publishes regardless of the condition below.
+        // An optional tag: -PscanTag=<tag>
+        def projectProperties = gradle.startParameter.projectProperties
+        def publishScan = projectProperties.containsKey("publishScan")
+        publishing.onlyIf { publishScan }
+        if (projectProperties.containsKey("scanTag")) {
+            tag projectProperties["scanTag"]
+        }
+        obfuscation {
+            username { name -> "tomas" }
+            hostname { host -> "laptop" }
+            ipAddresses { addresses -> addresses.collect { address -> "0.0.0.0" } }
+            externalProcessName { processName -> "non-build-process" }
+        }
     }
 }
 

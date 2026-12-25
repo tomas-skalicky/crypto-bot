@@ -26,6 +26,7 @@ import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenClosedOrde
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOpenOrderDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOpenOrderDtoBuilder;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOpenOrderResultDto;
+import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenOrderDescriptionDtoBuilder;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.dto.KrakenResponseDto;
 import com.skalicky.cryptobot.exchange.kraken.connector.api.logic.KrakenPrivateApiConnector;
 import com.skalicky.cryptobot.exchange.kraken.connectorfacade.impl.converter.CurrencyPairBoToKrakenMarketNameConverter;
@@ -266,6 +267,89 @@ public class KrakenPrivateApiFacadeImplUTest {
 
         then(closedOrders).hasSize(1);
         then(closedOrders.get(0).getOrderId()).isEqualTo(orderId);
+    }
+
+    @Test
+    public void test_getOpenOrders_when_orderOfOtherMarket_then_orderIsSkipped() {
+
+        // Given
+        final var result = new KrakenOpenOrderResultDto();
+        result.setOpen(Map.of(
+                "bitcoinOrderId", KrakenOpenOrderDtoBuilder.aKrakenOpenOrderDto().build(),
+                "etherOrderId", KrakenOpenOrderDtoBuilder.aKrakenOpenOrderDto()
+                        .withDescr(KrakenOrderDescriptionDtoBuilder.aKrakenOrderDescriptionDto()
+                                .withPair("ETHEUR").withOrdertype("stop-loss").build()).build()));
+        final var krakenResponseDto = new KrakenResponseDto<KrakenOpenOrderResultDto>();
+        krakenResponseDto.setResult(result);
+        final var includeTrades = true;
+        given(krakenPrivateApiConnector.openOrders(includeTrades)).willReturn(krakenResponseDto);
+
+        // When
+        final ImmutableList<OpenOrderBo> openOrders = krakenPrivateApiFacadeImpl.getOpenOrders(includeTrades);
+
+        // Then
+        verify(krakenPrivateApiConnector).openOrders(includeTrades);
+
+        then(openOrders).hasSize(1);
+        then(openOrders.get(0).getOrderId()).isEqualTo("bitcoinOrderId");
+    }
+
+    @Test
+    public void test_getClosedOrders_when_orderOfOtherMarket_then_orderIsSkipped() {
+
+        // Given
+        final var result = new KrakenClosedOrderResultDto();
+        result.setClosed(Map.of(
+                "bitcoinOrderId", KrakenClosedOrderDtoBuilder.aKrakenClosedOrderDto().build(),
+                "etherOrderId", KrakenClosedOrderDtoBuilder.aKrakenClosedOrderDto()
+                        .withDescr(KrakenOrderDescriptionDtoBuilder.aKrakenOrderDescriptionDto()
+                                .withPair("ETHXBT").build()).build()));
+        final var krakenResponseDto = new KrakenResponseDto<KrakenClosedOrderResultDto>();
+        krakenResponseDto.setResult(result);
+        final var includeTrades = true;
+        final var from = LocalDateTime.of(2020, 3, 10, 10, 5);
+        final var fromInEpochSeconds = 1583831100L;
+        given(krakenPrivateApiConnector.closedOrders(includeTrades, fromInEpochSeconds)).willReturn(krakenResponseDto);
+
+        // When
+        final ImmutableList<ClosedOrderBo> closedOrders = krakenPrivateApiFacadeImpl.getClosedOrders(includeTrades,
+                from);
+
+        // Then
+        verify(krakenPrivateApiConnector).closedOrders(includeTrades, fromInEpochSeconds);
+
+        then(closedOrders).hasSize(1);
+        then(closedOrders.get(0).getOrderId()).isEqualTo("bitcoinOrderId");
+    }
+
+    /**
+     * Skipping such an order would be dangerous: the bot would not know about its last purchase and would buy again.
+     */
+    @Test
+    public void test_getClosedOrders_when_unknownNameOfBitcoinEuroMarket_then_exception() {
+
+        // Given
+        final var result = new KrakenClosedOrderResultDto();
+        result.setClosed(Map.of("bitcoinOrderId", KrakenClosedOrderDtoBuilder.aKrakenClosedOrderDto()
+                .withDescr(KrakenOrderDescriptionDtoBuilder.aKrakenOrderDescriptionDto()
+                        .withPair("BTC/EUR").build()).build()));
+        final var krakenResponseDto = new KrakenResponseDto<KrakenClosedOrderResultDto>();
+        krakenResponseDto.setResult(result);
+        final var includeTrades = true;
+        final var from = LocalDateTime.of(2020, 3, 10, 10, 5);
+        final var fromInEpochSeconds = 1583831100L;
+        given(krakenPrivateApiConnector.closedOrders(includeTrades, fromInEpochSeconds)).willReturn(krakenResponseDto);
+
+        // When
+        final Throwable caughtThrowable = catchThrowable(() -> krakenPrivateApiFacadeImpl.getClosedOrders(
+                includeTrades, from));
+
+        // Then
+        verify(krakenPrivateApiConnector).closedOrders(includeTrades, fromInEpochSeconds);
+
+        then(caughtThrowable)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Unsupported Kraken market name [BTC/EUR]");
     }
 
     @Test

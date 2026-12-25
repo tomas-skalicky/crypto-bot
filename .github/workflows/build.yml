@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 27
+      # Validates the Gradle wrapper as well.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # The open-source provider. The default one is commercial.
+          cache-provider: basic
+      - run: ./gradlew build

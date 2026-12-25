@@ -24,7 +24,7 @@ dependencies {
     api project(':businesslogic:api')
     implementation libs.annotations
     implementation libs.guava
-    implementation libs.log4j_slf4j_impl
+    implementation libs.log4j_slf4j2_impl
     implementation project(':exchange:slack:connectorfacade:api')
     implementation project(':exchange:tradingplatform:connectorfacade:api')
     testImplementation libs.assertj_core
